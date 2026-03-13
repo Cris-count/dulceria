@@ -1,0 +1,55 @@
+# AWS SAM - API mínima para capa gratuita
+# Servicios: Lambda + API Gateway HTTP API (sin VPC, sin provisioned concurrency)
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: API REST mínima Lambda + HTTP API - solo free tier / mínimo costo
+
+Globals:
+  Function:
+    Runtime: java17
+    Timeout: 6
+    MemorySize: 128
+    Architectures:
+      - x86_64
+
+Resources:
+  HttpApi:
+    Type: AWS::Serverless::HttpApi
+    Properties:
+      StageName: dev
+
+  ApiFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: com.evaluacion.api.Handler::handleRequest
+      # JAR preconstruido con: mvn clean package -DskipTests (sin builder Maven de SAM)
+      CodeUri: target/api-lambda.jar
+      Events:
+        Health:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref HttpApi
+            Path: /health
+            Method: get
+        Hello:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref HttpApi
+            Path: /hello
+            Method: get
+
+  ApiFunctionLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub "/aws/lambda/${ApiFunction}"
+      RetentionInDays: 1
+
+Outputs:
+  ApiUrl:
+    Description: URL base de la API (añadir /health o /hello)
+    Value: !Sub "https://${HttpApi}.execute-api.${AWS::Region}.amazonaws.com/dev"
+    Export:
+      Name: !Sub "${AWS::StackName}-ApiUrl"
+  ApiFunctionArn:
+    Description: ARN de la función Lambda
+    Value: !GetAtt ApiFunction.Arn

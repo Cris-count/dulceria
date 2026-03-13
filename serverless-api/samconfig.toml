@@ -1,0 +1,16 @@
+# Configuración para: sam deploy --guided (solo primera vez) o sam deploy
+# Entorno dev, sin confirmación de cambios (para scripts)
+
+version = 0.1
+
+[default.deploy.parameters]
+stack_name = "serverless-api-dev"
+region = "eu-west-1"
+capabilities = "CAPABILITY_IAM"
+confirm_changeset = true
+resolve_s3 = true
+s3_prefix = "serverless-api-dev"
+parameter_overrides = []
+
+# Descomenta y ajusta si ya tienes un bucket para artifacts:
+# s3_bucket = "tu-bucket-sam"
